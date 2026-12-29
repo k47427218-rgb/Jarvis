@@ -1,0 +1,215 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+  <title>JARVIS AI</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+    body {
+      background: #050b18;
+      color: #00bfff;
+      font-family: Arial, sans-serif;
+      text-align: center;
+      margin: 0;
+      padding-top: 100px;
+    }
+
+    h1 {
+      letter-spacing: 8px;
+    }
+
+    .orb {
+      width: 170px;
+      height: 170px;
+      margin: 60px auto;
+      border: 3px solid #00bfff;
+      border-radius: 50%;
+      box-shadow: 0 0 30px #008cff;
+      animation: pulse 2s infinite alternate;
+    }
+
+    @keyframes pulse {
+      from { box-shadow: 0 0 15px #008cff; }
+      to { box-shadow: 0 0 55px #00bfff; }
+    }
+
+    p {
+      color: #9bdfff;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>J.A.R.V.I.S.</h1>
+
+  <div class="orb"></div>
+
+  <p>YOUR PERSONAL AI ASSISTANT</p>
+  <p>STATUS: INITIALIZING...</p>
+
+<div style="margin: 30px 15px;">
+  <div id="chat" style="
+    height: 200px;
+    overflow-y: auto;
+    border: 1px solid #008cff;
+    padding: 12px;
+    border-radius: 12px;
+    text-align: left;
+    color: white;">
+    <p>JARVIS: Hello! I am online.</p>
+  </div>
+
+  <input id="message"
+    placeholder="Talk to Jarvis..."
+    style="padding: 12px; width: 65%;">
+
+  <button onclick="sendMessage()"
+    style="padding: 12px;">
+    SEND
+  </button>
+  <button onclick="startListening()"
+  style="padding:12px; margin-top:10px;">
+  START LISTENING 🎙️
+  </button>
+</div>
+
+<script>
+
+function speak(text) {
+  if (!("speechSynthesis" in window)) {
+    console.log("Speech not supported");
+    return;
+  }
+
+  window.speechSynthesis.cancel();
+
+  const speech = new SpeechSynthesisUtterance(text);
+
+  speech.lang = "en-GB";
+  speech.rate = 1;
+  speech.pitch = 0.85;
+  speech.volume = 1;
+
+  const voices = window.speechSynthesis.getVoices();
+
+  const preferredVoice = voices.find(v =>
+    /Daniel|George/i.test(v.name)
+  );
+
+  if (preferredVoice) {
+    speech.voice = preferredVoice;
+  }
+
+  speech.onend = function() {
+  if (processing) {
+    processing = false;
+  }
+};
+
+window.speechSynthesis.speak(speech);
+}
+
+function sendMessage() {
+  const input = document.getElementById("message");
+  const chat = document.getElementById("chat");
+
+  const text = input.value.trim();
+
+  if (!text) return;
+
+  const user = document.createElement("p");
+  user.textContent = "YOU: " + text;
+  chat.appendChild(user);
+
+  const replyText =
+    "Hello, sir. I am online and ready to assist you.";
+
+  const reply = document.createElement("p");
+  reply.textContent = "JARVIS: " + replyText;
+  chat.appendChild(reply);
+
+  input.value = "";
+
+  chat.scrollTop = chat.scrollHeight;
+
+  speak(replyText);
+}
+
+let recognition;
+let listeningEnabled = false;
+let processing = false;
+
+function startListening() {
+  alert("JARVIS LISTENING FUNCTION ACTIVATED!");
+  const SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  if (!SpeechRecognition) {
+    alert("Speech recognition is not supported. Try Chrome.");
+    return;
+  }
+
+  if (listeningEnabled) return;
+
+  recognition = new SpeechRecognition();
+  recognition.lang = "en-IN";
+  recognition.continuous = true;
+  recognition.interimResults = false;
+
+  listeningEnabled = true;
+
+  recognition.onresult = function(event) {
+    if (processing) return;
+
+    for (let i = event.resultIndex;
+         i < event.results.length; i++) {
+
+      if (!event.results[i].isFinal) continue;
+
+      const transcript =
+        event.results[i][0].transcript.trim();
+
+      if (/\bjarvis\b/i.test(transcript)) {
+
+        const command = transcript
+          .replace(/\bjarvis\b/ig, "")
+          .trim();
+
+        if (!command) continue;
+
+        processing = true;
+        recognition.stop();
+
+        document.getElementById("message").value =
+          command;
+
+        sendMessage();
+      }
+    }
+  };
+
+  recognition.onend = function() {
+    if (listeningEnabled && !processing) {
+      setTimeout(() => {
+        try {
+          recognition.start();
+        } catch(e) {}
+      }, 500);
+    }
+  };
+
+  recognition.onerror = function(event) {
+    console.log("Microphone error:", event.error);
+  };
+
+  recognition.start();
+  speak("Always listening, sir.");
+}
+
+
+</script>
+</body>
+</html>
